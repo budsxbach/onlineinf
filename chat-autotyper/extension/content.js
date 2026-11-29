@@ -10,7 +10,7 @@
   // --------------------------------------------------------------------------
   // 1. Standard-Konfiguration & Status
   // --------------------------------------------------------------------------
-  const CONFIG_VERSION = 9;
+  const CONFIG_VERSION = 10;
 
   const DEFAULT_SETTINGS = {
     provider: 'openai', // 'openai' | 'anthropic' | 'gemini' | 'demo'
@@ -49,7 +49,12 @@
     agentDelayMs: 3000,
     agentLastMessages: 6,
     agentAutoSave: true,
-    agentSelfReview: true
+    agentSelfReview: true,
+    fullAutoEnabled: false,
+    fullAutoModel: '',
+    fullAutoSendDelay: 1500,
+    fullAutoWaitMin: 8000,
+    fullAutoWaitMax: 15000
   };
 
   // Deutsche QWERTZ-Nachbartasten für realistische Tippfehler-Simulation
@@ -156,6 +161,8 @@
     abortTyping: false,
     isGenerating: false,
     agentAbort: false,
+    fullAutoRunning: false,
+    fullAutoLoopId: null,
     observer: null,
     debounceTimer: null,
     lastProcessedSignature: '',
@@ -1648,6 +1655,229 @@
     return reply;
   }
 
+
+  // ============================================================================
+  // sendChatMessage – findet und klickt den Senden-Button im Chatfeld
+  // ============================================================================
+  function sendChatMessage() {
+    if (!state.inputEl) return false;
+
+    // 1) Wenn Eingabefeld contenteditable ist, Enter-Tasten-Event senden
+    const tag = state.inputEl.tagName ? state.inputEl.tagName.toLowerCase() : '';
+    const isContentEditable = state.inputEl.isContentEditable || tag === 'div';
+
+    if (isContentEditable) {
+      // Enter-Taste senden (bei contenteditable Dating-Seiten)
+      const enterEvent = new KeyboardEvent('keydown', {
+        key: 'Enter',
+        code: 'Enter',
+        keyCode: 13,
+        which: 13,
+        bubbles: true,
+        cancelable: true,
+        composed: true
+      });
+      state.inputEl.dispatchEvent(enterEvent);
+      // Auch keypress/keyup für Kompatibilität
+      const keypress = new KeyboardEvent('keypress', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true, cancelable: true });
+      state.inputEl.dispatchEvent(keypress);
+      return true;
+    }
+
+    // 2) textarea/input: Senden-Button finden & klicken
+    const sendSelectors = [
+      'button[type="submit"]',
+      'button[data-testid*="send" i]',
+      'button[aria-label*="send" i]',
+      'button[class*="send" i]',
+      'button[class*="submit" i]',
+      '[data-testid*="send" i]',
+      'button[id*="send" i]',
+      'input[type="submit"]',
+      'form button[type="submit"]'
+    ];
+
+    // Suchbereich: near the input field
+    let searchRoot = state.inputEl.closest('form') || state.inputEl.parentElement;
+    if (!searchRoot) searchRoot = document;
+
+    for (const sel of sendSelectors) {
+      try {
+        const btn = searchRoot.querySelector(sel);
+        if (btn && btn.offsetParent !== null) {
+          btn.click();
+          return true;
+        }
+      } catch (_) {}
+    }
+
+    // 3) Fallback: Enter-Taste auf textarea/input
+    const enterEvent = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      code: 'Enter',
+      keyCode: 13,
+      which: 13,
+      bubbles: true,
+      cancelable: true,
+      composed: true
+    });
+    state.inputEl.dispatchEvent(enterEvent);
+    return true;
+  }
+
+  // ============================================================================
+  // runFullAutoChat – vollautomatische Chat-Verwaltung (lesen → generieren →
+  // tippen → senden → warten → wiederholen)
+  // ============================================================================
+  async function runFullAutoChat() {
+    if (state.fullAutoRunning) return;
+
+    // Element-Verbindung prüfen
+    if (!state.chatContainerEl) autoDetectChatElements();
+    if (!state.inputEl) autoDetectChatElements();
+    if (!state.chatContainerEl || !state.inputEl) {
+      setStatus('⚠️ Bitte zuerst Chatverlauf und Eingabefeld per Klick auswählen!', 'warn');
+      return;
+    }
+
+    state.fullAutoRunning = true;
+    state.isGenerating = true;
+    setStatus('🤖 Vollauto-Modus gestartet: Chat wird vollständig selbstständig geführt…', 'working');
+    updateUI();
+
+    const model = state.settings.fullAutoModel || state.settings.model || 'gpt-4o';
+    const sendDelay = Number(state.settings.fullAutoSendDelay) || 1500;
+    const waitMin = Number(state.settings.fullAutoWaitMin) || 8000;
+    const waitMax = Number(state.settings.fullAutoWaitMax) || 15000;
+
+    let loopCount = 0;
+    const MAX_LOOPS_PER_RUN = 50; // Sicherheits-Stop nach 50 Schleifen pro Lauf
+
+    while (state.fullAutoRunning && loopCount < MAX_LOOPS_PER_RUN) {
+      loopCount++;
+
+      if (state.agentAbort) {
+        break;
+      }
+
+      setStatus(`🔄 Vollauto-Schleife ${loopCount}: Lese Chatverlauf & generiere Antwort (${model})…`, 'working');
+
+      // 1. Chatverlauf lesen
+      const { messages, rawText, signature, lastMsg } = extractChatHistory(state.chatContainerEl);
+      state.lastExtractedMessages = messages;
+
+      // Repetenz-Check: Hat sich der Chat seit letztem Durchlauf geändert?
+      const lastSig = state.lastProcessedSignature;
+      state.lastProcessedSignature = signature;
+
+      // 2. Prüfen ob Antwort nötig ist
+      const partnerMessages = messages.filter((m) => !isOwnMessage(m));
+      const hasPartnerMsg = partnerMessages.length > 0;
+      const lastIsOwn = lastMsg && isOwnMessage(lastMsg);
+
+      if (!hasPartnerMsg && messages.length === 0) {
+        setStatus('⏸️ Chatverlauf leer – warte auf neue Nachrichten…', 'ready');
+        await sleep(waitMin);
+        continue;
+      }
+
+      // 3. Wenn letzte Nachricht von uns selbst: Re-Engagement
+      if (lastIsOwn) {
+        setStatus('💬 Letzte Nachricht von dir – generiere Re-Engagement-Antwort…', 'working');
+        const recentMessages = messages.slice(-(state.settings.agentLastMessages || 6));
+        const reply = await generateReengagementReply(recentMessages);
+        if (reply && state.inputEl) {
+          setStatus('⌨️ Tipppe Re-Engagement-Antwort ein…', 'typing');
+          await typeTextCharByChar(state.inputEl, reply);
+          await sleep(sendDelay);
+          setStatus('📤 Sende Re-Engagement-Antwort…', 'working');
+          sendChatMessage();
+          await sleep(randomBetween(waitMin, waitMax));
+        } else {
+          await sleep(waitMin);
+        }
+        continue;
+      }
+
+      // 4. Wenn letzte Nachricht vom Partner (aber wir haben schon antwortet)
+      // und Chat sich nicht geändert: warte
+      if (signature === lastSig && loopCount > 1) {
+        setStatus('⏸️ Chat unverändert – warte auf neue Partner-Nachricht…', 'ready');
+        await sleep(waitMin);
+        continue;
+      }
+
+      // 5. Normale Antwort generieren
+      if (hasPartnerMsg && lastMsg && !lastIsOwn) {
+        const recentMessages = messages.slice(-(state.settings.agentLastMessages || 6));
+
+        // AI-Antwort per aktuell eingestelltem Model
+        const provider = state.settings.provider || 'openai';
+        const apiKey = (state.settings.apiKey || '').trim();
+
+        let reply = '';
+        if (provider === 'demo' || !apiKey) {
+          reply = enforceStrictChatRules(
+            generateContextualDatingAndIntimateReply(rawText, messages, ''),
+            rawText,
+            state.settings.minChars || 60
+          );
+        } else {
+          setStatus(`🤖 Generiere Antwort mit ${model} (${provider})…`, 'working');
+          const res = await requestAIReply(rawText, messages, '');
+          reply = enforceStrictChatRules(res.reply || '', rawText, state.settings.minChars || 60);
+        }
+
+        if (reply && state.inputEl) {
+          state.lastGeneratedReply = reply;
+          setStatus('⌨️ Tipppe Antwort ein (Buchstabe für Buchstabe)…', 'typing');
+          await typeTextCharByChar(state.inputEl, reply);
+
+          // Kurze Pause, dann senden
+          await sleep(sendDelay);
+          setStatus('📤 Sende Nachricht…', 'working');
+          sendChatMessage();
+          setStatus('✅ Nachricht gesendet! Warte auf Antwort des Chatpartners…', 'ready');
+          await sleep(randomBetween(waitMin, waitMax));
+        } else {
+          setStatus('⚠️ Leere Antwort – warte und versuche es erneut…', 'warn');
+          await sleep(waitMin);
+        }
+      } else {
+        await sleep(waitMin);
+      }
+    }
+
+    // Abschluss
+    state.fullAutoRunning = false;
+    state.isGenerating = false;
+    state.agentAbort = false;
+    if (loopCount >= MAX_LOOPS_PER_RUN) {
+      setStatus('⏹️ Vollauto-Modus nach Maximalanzahl Schleifen gestoppt.', 'ready');
+    } else {
+      setStatus('⏹️ Vollauto-Modus gestoppt.', 'ready');
+    }
+    updateUI();
+  }
+
+  // ============================================================================
+  // toggleFullAuto – Ein/Aus-Toggle für Vollauto-Modus
+  // ============================================================================
+  async function toggleFullAuto() {
+    if (state.fullAutoRunning) {
+      state.fullAutoRunning = false;
+      state.agentAbort = true;
+      setStatus('⏹️ Vollauto-Modus ausgeschaltet.', 'ready');
+      updateUI();
+      return;
+    }
+
+    // Vor dem Start: Model aus Settings holen
+    await saveSettings({ fullAutoModel: state.settings.fullAutoModel || state.settings.model || 'gpt-4o' });
+    state.agentAbort = false;
+    await runFullAutoChat();
+  }
+
   async function runAgentMode() {
     if (state.isGenerating || state.isTyping) {
       setStatus('⏳ Bitte warte, bis der aktuelle Vorgang abgeschlossen ist, bevor der Agent gestartet wird.', 'warn');
@@ -2665,6 +2895,29 @@
           </label>
         </div>
 
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid #1e293b;">
+          <div class="section-label" style="margin-bottom:6px;">
+            <span>⚡ Vollauto-Modus</span>
+            <span style="font-size:10px;color:${state.fullAutoRunning ? '#34d399' : '#64748b'};font-weight:600;">${state.fullAutoRunning ? 'LÄUFT' : 'AUFFRAGT'}</span>
+          </div>
+          <div style="font-size:11px;color:#94a3b8;background:#1e293b;border:1px solid #334155;border-radius:7px;padding:5px 8px;margin-bottom:7px;line-height:1.4;">
+            Chat wird vollständig selbstständig geführt: liest Nachrichten, generiert Antwort mit dem eingestellten Model, tippt sie ein und sendet sie automatisch. Einfach den Button drücken zum Ein-/Ausschalten.
+          </div>
+          <div class="field-group" style="margin-bottom:7px;">
+            <label for="at-fullauto-model" style="font-size:11px;color:#cbd5e1;font-weight:600;">🤖 Model für Vollauto-Modus:</label>
+            <input
+              type="text"
+              class="input"
+              id="at-fullauto-model"
+              placeholder="z.B. gpt-4o, gpt-4.1, gpt-4o-mini"
+              value="${escapeHtml(state.settings.fullAutoModel || state.settings.model || 'gpt-4o')}"
+            />
+          </div>
+          <button class="btn btn-primary" id="at-btn-fullauto" style="font-size:11.5px;padding:8px 10px;background:linear-gradient(135deg,#f59e0b 0%,#ef4444 100%);border-color:#f97316;" ${state.isGenerating && !state.fullAutoRunning ? 'disabled' : ''}>
+            ${state.fullAutoRunning ? '⏹️ Vollauto-Modus STOPPEN' : '⚡ Vollauto-Modus STARTEN'}
+          </button>
+        </div>
+
         ${
           state.isTyping
             ? `<button class="btn btn-stop" id="at-btn-stop">⏹️ Tippen sofort stoppen (ESC)</button>`
@@ -2800,6 +3053,26 @@
           state.agentAbort = true;
           setStatus('⏹️ Agent-Modus gestoppt. Bisherige Arbeit bleibt erhalten.', 'warn');
           updateUI();
+        });
+      }
+
+      // Vollauto-Model-Feld: Wert speichern beim Change
+      const fullAutoModelInput = shadowRoot.getElementById('at-fullauto-model');
+      if (fullAutoModelInput) {
+        fullAutoModelInput.addEventListener('change', async () => {
+          const model = fullAutoModelInput.value.trim();
+          if (model) {
+            await saveSettings({ fullAutoModel: model });
+            setStatus(`🤖 Vollauto-Model gespeichert: ${model}`, 'ready');
+          }
+        });
+      }
+
+      // Vollauto-Toggle-Button
+      const fullAutoBtn = shadowRoot.getElementById('at-btn-fullauto');
+      if (fullAutoBtn) {
+        fullAutoBtn.addEventListener('click', () => {
+          toggleFullAuto();
         });
       }
 

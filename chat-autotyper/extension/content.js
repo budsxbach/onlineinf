@@ -10,7 +10,7 @@
   // --------------------------------------------------------------------------
   // 1. Standard-Konfiguration & Status
   // --------------------------------------------------------------------------
-  const CONFIG_VERSION = 10;
+  const CONFIG_VERSION = 11;
 
   const DEFAULT_SETTINGS = {
     provider: 'openai', // 'openai' | 'anthropic' | 'gemini' | 'demo'
@@ -1632,28 +1632,7 @@
     return corrections;
   }
 
-  async function generateReengagementReply(messages) {
-    const lastCount = state.settings.agentLastMessages || 6;
-    const recent = messages.slice(-lastCount);
-    const ownCount = recent.filter((m) => isOwnMessage(m)).length;
-    if (ownCount < 1) return null;
-    const lastMsg = recent[recent.length - 1];
-    const lastText = lastMsg ? lastMsg.text : '';
-    const lower = lastText.toLowerCase();
-    let reply;
-    if (/hallo|hi|hey|moin/i.test(lower)) {
-      reply = 'Hallo! Ich warte noch immer gespannt auf deine Antwort – was geht gerade in dir und was würdest du am liebsten jetzt mit mir besprechen?';
-    } else if (/frage|wann|wie|wo|was/i.test(lower)) {
-      reply = 'Ich hoffe, meine letzte Nachricht hat dich angesprochen! Lass uns direkt weiterschreiben – was geht dir gerade durch den Kopf?';
-    } else if (/lieb|mag|wünsch|geil|heiß/i.test(lower)) {
-      reply = 'Ich muss sagen, deine Gedanken haben mich richtig neugierig gemacht! Lass uns das Gespräch direkt hier weiterführen – was bist du gerade für Gefühle gepackt?';
-    } else {
-      reply = 'Ich warte noch darauf, dass du dich wieder einliest! Was beschäftigt dich gerade am meisten und worauf freust du dich gerade?';
-    }
-    reply = enforceStrictChatRules(reply, lastText, state.settings.minChars || 60);
-    setStatus('💬 Letzte Nachrichten von dir – generiere Re-Engagement-Antwort für den Chatpartner...', 'working');
-    return reply;
-  }
+  // ============================================================================  // generateReengagementReplySmart – Kontext-basierte Re-Engagement-Antwort  // ============================================================================  function generateReengagementReplySmart(messages) {    const lastCount = state.settings.agentLastMessages || 6;    const recent = messages.slice(-lastCount);    const ownMessages = recent.filter((m) => isOwnMessage(m));    if (ownMessages.length < 1) return null;    const lastOwnMsg = ownMessages[ownMessages.length - 1];    const lastOwnText = lastOwnMsg ? lastOwnMsg.text : '';    const lower = lastOwnText.toLowerCase();    // Kontext: Was hat der Partner zuletzt geschrieben (falls überhaupt)?    const partnerMessages = recent.filter((m) => !isOwnMessage(m));    const lastPartnerText = partnerMessages.length > 0      ? partnerMessages[partnerMessages.length - 1].text || ''      : '';    let reply;    // Wenn der Partner zuletzt etwas gesagt hat, das wir nicht beantwortet haben:    if (lastPartnerText && lastPartnerText.length > 3) {      const partnerLower = lastPartnerText.toLowerCase();      if (/hallo|hi|hey|moin|guten tag/i.test(partnerLower)) {        reply = 'Hallo! Ich bin noch da und ich habe deine Nachricht wirklich gerne gelesen – was geht dir denn gerade am liebsten an unserem Gespräch auf dem Herzen?';      } else if (/frage|wann|wie|wo|was|warum/i.test(partnerLower)) {        reply = 'Das ist eine wirklich spannende Frage, die ich mir gerade genau durchdenken möchte! Lass uns direkt darauf einsteigen – was denkst du, wie wir das am besten klären können?';      } else if (/lieb|mag|wünsch|geil|heiß|spaß|lust/i.test(partnerLower)) {        reply = 'Deine Worte haben mich richtig neugierig gemacht und ich spüre, da steckt etwas Echtes dahinter! Lass uns das Gespräch direkt hier weiterführen – was wünschst du dir denn genau?';      } else if (/treffen|date|kaffee|besuch|vorbeikommen/i.test(partnerLower)) {        reply = 'Die Vorstellung dich zu treffen reizt mich total! Ich bin im Moment aber im Job voll vereinnahmt, daher lass uns das Gespräch erst mal hier direkt und ungestört weiterführen – was hast du denn als Nächstes vor?';      } else if (/handy|nummer|whatsapp|kontakt|e-mail|telefon/i.test(partnerLower)) {        reply = 'Aufgeschoben ist ja nicht aufgehoben! Ich muss mein Handy gerade nur beruflich nutzen, daher haben wir hier im Chat aber viel mehr Ruhe und können ungestört bei uns bleiben – was treibst du so als Nächstes?';      } else {        reply = 'Ich warte noch darauf, dass du dich weiter mit mir einlässt! Dein letztes Wort hat mich wirklich angesprochen und ich möchte es direkt mit dir weiterspinnen – was geht dir gerade durch den Kopf?';      }    } else {      // Kein Partner-Text bekannt: allgemeine Re-Engagement      if (/hallo|hi|hey|moin/i.test(lower)) {        reply = 'Ich bin noch da und warte gespannt darauf, dass du dich wieder einliest! Was beschäftigt dich gerade am meisten und worauf freust du dich?';      } else if (/frage|wann|wie|wo|was/i.test(lower)) {        reply = 'Ich hoffe, meine letzte Nachricht hat dich angesprochen! Lass uns direkt weiterschreiben – was geht dir gerade durch den Kopf und was würdest du am liebsten weiter besprechen?';      } else if (/lieb|mag|wünsch|geil|heiß/i.test(lower)) {        reply = 'Ich muss sagen, deine Gedanken haben mich richtig neugierig gemacht und ich spüre, dass da noch viel mehr dahinter steckt! Lass uns das Gespräch direkt hier weiterführen – was bist du gerade für Gefühle gepackt?';      } else {        reply = 'Ich warte noch darauf, dass du dich wieder einliest! Was beschäftigt dich gerade am meisten und worauf freust du dich gerade, dass wir es zusammen besprechen können?';      }    }    reply = enforceStrictChatRules(reply, lastPartnerText || lastOwnText, state.settings.minChars || 60);    return reply;  }  }
 
 
   // ============================================================================
@@ -1729,136 +1708,7 @@
   // runFullAutoChat – vollautomatische Chat-Verwaltung (lesen → generieren →
   // tippen → senden → warten → wiederholen)
   // ============================================================================
-  async function runFullAutoChat() {
-    if (state.fullAutoRunning) return;
-
-    // Element-Verbindung prüfen
-    if (!state.chatContainerEl) autoDetectChatElements();
-    if (!state.inputEl) autoDetectChatElements();
-    if (!state.chatContainerEl || !state.inputEl) {
-      setStatus('⚠️ Bitte zuerst Chatverlauf und Eingabefeld per Klick auswählen!', 'warn');
-      return;
-    }
-
-    state.fullAutoRunning = true;
-    state.isGenerating = true;
-    setStatus('🤖 Vollauto-Modus gestartet: Chat wird vollständig selbstständig geführt…', 'working');
-    updateUI();
-
-    const model = state.settings.fullAutoModel || state.settings.model || 'gpt-4o';
-    const sendDelay = Number(state.settings.fullAutoSendDelay) || 1500;
-    const waitMin = Number(state.settings.fullAutoWaitMin) || 8000;
-    const waitMax = Number(state.settings.fullAutoWaitMax) || 15000;
-
-    let loopCount = 0;
-    const MAX_LOOPS_PER_RUN = 50; // Sicherheits-Stop nach 50 Schleifen pro Lauf
-
-    while (state.fullAutoRunning && loopCount < MAX_LOOPS_PER_RUN) {
-      loopCount++;
-
-      if (state.agentAbort) {
-        break;
-      }
-
-      setStatus(`🔄 Vollauto-Schleife ${loopCount}: Lese Chatverlauf & generiere Antwort (${model})…`, 'working');
-
-      // 1. Chatverlauf lesen
-      const { messages, rawText, signature, lastMsg } = extractChatHistory(state.chatContainerEl);
-      state.lastExtractedMessages = messages;
-
-      // Repetenz-Check: Hat sich der Chat seit letztem Durchlauf geändert?
-      const lastSig = state.lastProcessedSignature;
-      state.lastProcessedSignature = signature;
-
-      // 2. Prüfen ob Antwort nötig ist
-      const partnerMessages = messages.filter((m) => !isOwnMessage(m));
-      const hasPartnerMsg = partnerMessages.length > 0;
-      const lastIsOwn = lastMsg && isOwnMessage(lastMsg);
-
-      if (!hasPartnerMsg && messages.length === 0) {
-        setStatus('⏸️ Chatverlauf leer – warte auf neue Nachrichten…', 'ready');
-        await sleep(waitMin);
-        continue;
-      }
-
-      // 3. Wenn letzte Nachricht von uns selbst: Re-Engagement
-      if (lastIsOwn) {
-        setStatus('💬 Letzte Nachricht von dir – generiere Re-Engagement-Antwort…', 'working');
-        const recentMessages = messages.slice(-(state.settings.agentLastMessages || 6));
-        const reply = await generateReengagementReply(recentMessages);
-        if (reply && state.inputEl) {
-          setStatus('⌨️ Tipppe Re-Engagement-Antwort ein…', 'typing');
-          await typeTextCharByChar(state.inputEl, reply);
-          await sleep(sendDelay);
-          setStatus('📤 Sende Re-Engagement-Antwort…', 'working');
-          sendChatMessage();
-          await sleep(randomBetween(waitMin, waitMax));
-        } else {
-          await sleep(waitMin);
-        }
-        continue;
-      }
-
-      // 4. Wenn letzte Nachricht vom Partner (aber wir haben schon antwortet)
-      // und Chat sich nicht geändert: warte
-      if (signature === lastSig && loopCount > 1) {
-        setStatus('⏸️ Chat unverändert – warte auf neue Partner-Nachricht…', 'ready');
-        await sleep(waitMin);
-        continue;
-      }
-
-      // 5. Normale Antwort generieren
-      if (hasPartnerMsg && lastMsg && !lastIsOwn) {
-        const recentMessages = messages.slice(-(state.settings.agentLastMessages || 6));
-
-        // AI-Antwort per aktuell eingestelltem Model
-        const provider = state.settings.provider || 'openai';
-        const apiKey = (state.settings.apiKey || '').trim();
-
-        let reply = '';
-        if (provider === 'demo' || !apiKey) {
-          reply = enforceStrictChatRules(
-            generateContextualDatingAndIntimateReply(rawText, messages, ''),
-            rawText,
-            state.settings.minChars || 60
-          );
-        } else {
-          setStatus(`🤖 Generiere Antwort mit ${model} (${provider})…`, 'working');
-          const res = await requestAIReply(rawText, messages, '');
-          reply = enforceStrictChatRules(res.reply || '', rawText, state.settings.minChars || 60);
-        }
-
-        if (reply && state.inputEl) {
-          state.lastGeneratedReply = reply;
-          setStatus('⌨️ Tipppe Antwort ein (Buchstabe für Buchstabe)…', 'typing');
-          await typeTextCharByChar(state.inputEl, reply);
-
-          // Kurze Pause, dann senden
-          await sleep(sendDelay);
-          setStatus('📤 Sende Nachricht…', 'working');
-          sendChatMessage();
-          setStatus('✅ Nachricht gesendet! Warte auf Antwort des Chatpartners…', 'ready');
-          await sleep(randomBetween(waitMin, waitMax));
-        } else {
-          setStatus('⚠️ Leere Antwort – warte und versuche es erneut…', 'warn');
-          await sleep(waitMin);
-        }
-      } else {
-        await sleep(waitMin);
-      }
-    }
-
-    // Abschluss
-    state.fullAutoRunning = false;
-    state.isGenerating = false;
-    state.agentAbort = false;
-    if (loopCount >= MAX_LOOPS_PER_RUN) {
-      setStatus('⏹️ Vollauto-Modus nach Maximalanzahl Schleifen gestoppt.', 'ready');
-    } else {
-      setStatus('⏹️ Vollauto-Modus gestoppt.', 'ready');
-    }
-    updateUI();
-  }
+  // ============================================================================  // extractPartnerReplyContext – Extrahiert die letzte Partner-Nachricht  // und den gesamten relevanten Chat-Kontext für die Antwortgenerierung  // ============================================================================  function extractPartnerReplyContext(messages) {    if (!Array.isArray(messages) || messages.length === 0) return null;    // Letzte Partner-Nachricht finden    let lastPartnerMsg = null;    for (let i = messages.length - 1; i >= 0; i--) {      if (!isOwnMessage(messages[i])) {        lastPartnerMsg = messages[i];        break;      }    }    if (!lastPartnerMsg) return null;    // Letzte 10 Nachrichten als Kontext    const contextMessages = messages.slice(-10);    const partnerMessages = contextMessages.filter((m) => !isOwnMessage(m));    return {      lastPartnerMsg,      partnerText: partnerMessages.map((m) => m.text).join('\n'),      contextText: contextMessages.map((m) => '[' + (m.sender || 'Chat') + ']: ' + m.text).join('\n'),      ownLastText: contextMessages.filter((m) => isOwnMessage(m)).map((m) => m.text).join('\n'),      ownCount: contextMessages.filter((m) => isOwnMessage(m)).length,      partnerCount: partnerMessages.length    };  }  // ============================================================================  // selfReviewReply – Prüft eine generierte Antwort vor dem Senden auf Fehler  // ============================================================================  function selfReviewReply(reply, context) {    if (!reply || !reply.trim()) return { ok: false, reason: 'leere Antwort', fixed: '' };    let reviewed = reply;    let issues = [];    // 1) Mindestlänge prüfen    const minChars = state.settings.minChars || 60;    if (reviewed.length < minChars) {      issues.push('zu kurz');    }    // 2) Ende mit Fragezeichen?    if (!reviewed.trim().endsWith('?')) {      issues.push('endet nicht mit ?');    }    // 3) Kontaktdaten gefiltert?    if (/[\w.+-]+@[\w-]+\.[\w.-]+/.test(reviewed)) {      reviewed = reviewed.replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[E-MAIL-GEFILTER]');      issues.push('E-Mail entfernt');    }    if (/\+?\d[\d\s\-\/()]{7,}\d/.test(reviewed)) {      reviewed = reviewed.replace(/\+?\d[\d\s\-\/()]{7,}\d/g, '[NR-GEFILTER]');      issues.push('Telefonnummer entfernt');    }    // 4) Treffen-Formulierungen entfernt?    const meetingPhrases = reviewed.match(/(sobald sich(?: etwas| was)? ändert|sobald sich was ändert|vielleicht (?:einfach )?(?:dann|später|einmal|mal)|dann könnten wir|dann können wir|wenn (?:dann|es|die zeit|zeit ist)|träfen uns|treffen wir uns|treffen können|zusammenkommen|vorbeikommen)[^.]*\.?/gi);    if (meetingPhrases) {      reviewed = reviewed.replace(/(sobald sich(?: etwas| was)? ändert|sobald sich was ändert|vielleicht (?:einfach )?(?:dann|später|einmal|mal)|dann könnten wir|dann können wir|wenn (?:dann|es|die zeit|zeit ist)|träfen uns|treffen wir uns|treffen können|zusammenkommen|vorbeikommen)[^.]*\.?/gi, '');      reviewed = reviewed.replace(/\s{2,}/g, ' ').trim();      issues.push('Treffen-Formulierungen entfernt');    }    // 5) Du-Form prüfen (keine Sie-Form am Anfang)    if (/^Sie\s/i.test(reviewed)) {      reviewed = reviewed.replace(/^Sie\s/i, 'Du ');      issues.push('Sie->Du korrigiert');    }    // 6) Wiederholende Wörter bereinigen    reviewed = reviewed.replace(/\b(\w+)(\s+\1\b)+/gi, '$1');    reviewed = reviewed.trim();    // Wenn nach Korrekturen immer noch zu kurz: erweitern    if (reviewed.length < minChars) {      const addition = ' Ich möchte das Gespräch gerne direkt weiter mit dir führen, weil es mich wirklich interessiert – was sind deine Gedanken dazu?';      reviewed = reviewed.replace(/[.!?]$/, '') + addition;      if (!reviewed.endsWith('?')) reviewed += '?';      issues.push('auf Mindestlänge erweitert');    }    // Sicherstellen dass ? das letzte Zeichen ist    reviewed = reviewed.replace(/([?])\s*\S*$/, '$1');    if (!reviewed.endsWith('?')) reviewed += ' ?';    return {      ok: reviewed.length >= minChars && reviewed.endsWith('?'),      reason: issues.length > 0 ? issues.join(', ') : 'keine Probleme',      fixed: reviewed    };  }  // ============================================================================  // runFullAutoChat – Vollautomatische Chat-Verwaltung (korrigiert)  // ============================================================================  async function runFullAutoChat() {    if (state.fullAutoRunning) return;    // Element-Verbindung prüfen    if (!state.chatContainerEl) autoDetectChatElements();    if (!state.inputEl) autoDetectChatElements();    if (!state.chatContainerEl || !state.inputEl) {      setStatus('⚠️ Bitte zuerst Chatverlauf und Eingabefeld per Klick auswählen!', 'warn');      return;    }    state.fullAutoRunning = true;    state.isGenerating = true;    state.agentAbort = false;    setStatus('🤖 Vollauto-Modus gestartet: Chat wird vollständig selbstständig geführt…', 'working');    updateUI();    const model = state.settings.fullAutoModel || state.settings.model || 'gpt-4o';    const sendDelay = Number(state.settings.fullAutoSendDelay) || 1500;    const waitMin = Number(state.settings.fullAutoWaitMin) || 8000;    const waitMax = Number(state.settings.fullAutoWaitMax) || 15000;    // Letzte bekannte Chat-Signatur – wird nur nach erfolgreicher Antwort gesetzt    let lastKnownSignature = extractChatHistory(state.chatContainerEl).signature;    let loopCount = 0;    const MAX_LOOPS_PER_RUN = 50;    while (state.fullAutoRunning && loopCount < MAX_LOOPS_PER_RUN) {      loopCount++;      if (state.agentAbort) {        break;      }      // 1. Chatverlauf lesen      const { messages, rawText, signature, lastMsg } = extractChatHistory(state.chatContainerEl);      state.lastExtractedMessages = messages;      // 2. Repetenz-Check: Hat sich der Chat seit der letzten ANTWORTE geändert?      if (signature === lastKnownSignature && loopCount > 1) {        setStatus('⏸️ Chat unverändert seit letzter Antwort – warte auf neue Nachricht…', 'ready');        await sleep(waitMin);        continue;      }      // 3. Kontext extrahieren      const context = extractPartnerReplyContext(messages);      if (!context || !context.lastPartnerMsg) {        // Keine Partner-Nachricht vorhanden        if (messages.length === 0) {          setStatus('⏸️ Chatverlauf leer – warte auf neue Nachrichten…', 'ready');        } else {          // Nur eigene Nachrichten: Re-Engagement          setStatus('💬 Nur eigene Nachrichten erkannt – Re-Engagement-Antwort generieren…', 'working');          const reengagementReply = generateReengagementReplySmart(messages);          if (reengagementReply && state.inputEl) {            const currentInput = getCurrentInputText(state.inputEl).trim();            if (currentInput.length > 0) {              setStatus('⏸️ Eingabefeld noch nicht leer – warte auf Senden…', 'warn');              await sleep(3000);              continue;            }            const review = selfReviewReply(reengagementReply, context);            if (!review.ok) {              setStatus('⚠️ Self-Review: ' + review.reason + ' – versuche erneut…', 'warn');              await sleep(2000);              continue;            }            setStatus('⌨️ Tipppe Re-Engagement-Antwort ein…', 'typing');            await typeTextCharByChar(state.inputEl, review.fixed);            await sleep(sendDelay);            setStatus('📤 Sende Re-Engagement-Antwort…', 'working');            sendChatMessage();            lastKnownSignature = signature;            setStatus('✅ Re-Engagement gesendet – warte auf Antwort des Chatpartners…', 'ready');            await sleep(randomBetween(waitMin, waitMax));          } else {            await sleep(waitMin);          }        }        continue;      }      // 4. Letzte Nachricht vom Partner -> normale Antwort      const lastPartnerText = context.lastPartnerMsg.text || '';      const lowerPartner = lastPartnerText.toLowerCase();      // 4a) Moderator-Frage prüfen      if (/(moderateur|moderator|admin|verwalter|betreuer)/i.test(lowerPartner)) {        setStatus('🔒 Moderator-Frage erkannt – exclusive "Ja bin ich" Antwort…', 'working');        const reply = 'Ja bin ich';        const currentInput = getCurrentInputText(state.inputEl).trim();        if (currentInput.length > 0) {          setStatus('⏸️ Eingabefeld nicht leer – warte…', 'warn');          await sleep(3000);          continue;        }        await typeTextCharByChar(state.inputEl, reply);        await sleep(sendDelay);        sendChatMessage();        lastKnownSignature = signature;        setStatus('✅ "Ja bin ich" gesendet.', 'ready');        await sleep(randomBetween(waitMin, waitMax));        continue;      }      // 4b/c) Kontakt- und Treffen-Anfragen werden vom AI-Prompt + selfReview abgefangen      // 4d) Generiere Antwort mit aktuellem Model      setStatus('🤖 Generiere Antwort auf Partner-Nachricht mit ' + model + '…', 'working');      await sleep(500);      const provider = state.settings.provider || 'openai';      const apiKey = (state.settings.apiKey || '').trim();      let reply = '';      if (provider === 'demo' || !apiKey) {        reply = generateContextualDatingAndIntimateReply(context.contextText, messages, '');      } else {        const res = await requestAIReply(context.contextText, messages, '');        reply = res.reply || '';      }      // 5. Self-Review der Antwort      const review = selfReviewReply(reply, context);      if (!review.ok) {        setStatus('⚠️ Self-Review: ' + review.reason + ' – versuche Korrektur…', 'warn');        if (review.fixed && review.fixed.length > 10) {          reply = review.fixed;          const review2 = selfReviewReply(reply, context);          if (review2.ok) {            setStatus('✅ Self-Review nach Korrektur bestanden.', 'ready');          } else {            setStatus('⚠️ Self-Review noch nicht erfüllt: ' + review2.reason + ' – warte und versuche erneut.', 'warn');            await sleep(waitMin);            continue;          }        } else {          await sleep(waitMin);          continue;        }      } else {        setStatus('✅ Self-Review bestanden: ' + review.reason + '.', 'working');      }      // 6. Eingabefeld prüfen      const currentInput = getCurrentInputText(state.inputEl).trim();      if (currentInput.length > 0) {        setStatus('⏸️ Eingabefeld enthält noch Text – warte auf manuelle Prüfung…', 'warn');        await sleep(3000);        continue;      }      // 7. Antwort eintippen      state.lastGeneratedReply = review.fixed;      setStatus('⌨️ Tipppe Antwort ein (Buchstabe für Buchstabe)…', 'typing');      await typeTextCharByChar(state.inputEl, review.fixed);      // 8. Kurze Pause, dann senden      await sleep(sendDelay);      setStatus('📤 Sende Antwort…', 'working');      sendChatMessage();      // 9. Signatur aktualisieren – nur nach erfolgreichem Senden      lastKnownSignature = signature;      setStatus('✅ Antwort gesendet! Warte auf Antwort des Chatpartners…', 'ready');      // 10. Warten auf Partner-Antwort      await sleep(randomBetween(waitMin, waitMax));    }    // Abschluss    state.fullAutoRunning = false;    state.isGenerating = false;    state.agentAbort = false;    if (loopCount >= MAX_LOOPS_PER_RUN) {      setStatus('⏹️ Vollauto-Modus nach Maximalanzahl Schleifen gestoppt.', 'ready');    } else {      setStatus('⏹️ Vollauto-Modus gestoppt.', 'ready');    }    updateUI();  }  }
 
   // ============================================================================
   // toggleFullAuto – Ein/Aus-Toggle für Vollauto-Modus
@@ -1935,7 +1785,7 @@
         replySkipCount = 0;
       } else if (isOwnLast) {
         setStatus('💬 Schritt 3: Letzte Nachrichten von dir – erstelle Re-Engagement-Antwort...', 'working');
-        reply = await generateReengagementReply(recentMessages);
+        reply = generateReengagementReplySmart(recentMessages);
         if (reply && state.inputEl) {
           setStatus('⌨️ Tippe Re-Engagement-Antwort ins Chatfeld...', 'typing');
           await typeTextCharByChar(state.inputEl, reply);

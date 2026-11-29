@@ -3,7 +3,7 @@
 // Führt KI-API-Anfragen (OpenAI, Claude, Gemini) im Hintergrund ohne CORS aus
 // ============================================================================
 
-const CONFIG_VERSION = 9;
+const CONFIG_VERSION = 10;
 
 const DEFAULT_SETTINGS = {
   provider: 'openai', // 'openai' | 'anthropic' | 'gemini' | 'demo'
@@ -42,7 +42,17 @@ const DEFAULT_SETTINGS = {
   agentDelayMs: 3000,
   agentLastMessages: 6,
   agentAutoSave: true,
-  agentSelfReview: true
+  agentSelfReview: true,
+  fullAutoEnabled: false,
+
+  fullAutoModel: '',
+
+  fullAutoSendDelay: 1500,
+
+  fullAutoWaitMin: 8000,
+
+  fullAutoWaitMax: 15000
+
 };
 
 chrome.runtime.onInstalled.addListener(async () => {

@@ -2855,7 +2855,7 @@
         <div class="section-divider"><span>📜 Aktivität</span></div>
         <div class="log-box" id="at-status-box">
           <div class="status-text" id="at-status-text">${escapeHtml(currentStatus.text || "Bereit.")}</div>
-          <div class="progress-track"><div class="progress-bar" id="at-progress-bar" style="width:${statusProgress || 0}%"></div></div>
+          <div class="progress-track"><div class="progress-bar" id="at-progress-bar" style="width:${currentStatus.progress || 0}%"></div></div>
         </div>
         ${state.lastGeneratedReply ? `<div class="preview-card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><strong style="color:#94a3b8;font-size:11px">Letzte Antwort:</strong><div style="display:flex;gap:4px"><button class="btn" id="at-btn-copy" style="padding:2px 7px;font-size:10.5px">📋</button><button class="btn" id="at-btn-retype" style="padding:2px 7px;font-size:10.5px">⌨️ Tippen</button></div></div><div class="preview-reply">${escapeHtml(state.lastGeneratedReply)}</div></div>` : ""}
         <div class="safety-banner">🔒 <strong>Manuell:</strong> Bot tippt Text ins Feld, sender nicht. <strong>Auto:</strong> Bot sendet automatisch.</div>

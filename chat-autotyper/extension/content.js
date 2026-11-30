@@ -2796,7 +2796,7 @@
           <div class="mode-badge mode-${currentMode}">
             ${currentMode === "fullauto" ? "🤖 Vollauto läuft" : currentMode === "agent" ? "🤖 Agent läuft" : currentMode === "typing" ? "⌨️ Tippt ein..." : currentMode === "semiauto" ? "⚡ Semi-Auto aktiv" : "📋 Manuell"}
           </div>
-          <div class="status-line">${escapeHtml(statusText || "Bereit. Wähle zuerst Chatverlauf & Eingabefeld.")}</div>
+          <div class="status-line">${escapeHtml(currentStatus.text || "Bereit. Wähle zuerst Chatverlauf & Eingabefeld.")}</div>
         </div>
 
         <div class="setup-step">
@@ -2854,7 +2854,7 @@
 
         <div class="section-divider"><span>📜 Aktivität</span></div>
         <div class="log-box" id="at-status-box">
-          <div class="status-text" id="at-status-text">${escapeHtml(statusText || "Bereit.")}</div>
+          <div class="status-text" id="at-status-text">${escapeHtml(currentStatus.text || "Bereit.")}</div>
           <div class="progress-track"><div class="progress-bar" id="at-progress-bar" style="width:${statusProgress || 0}%"></div></div>
         </div>
         ${state.lastGeneratedReply ? `<div class="preview-card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><strong style="color:#94a3b8;font-size:11px">Letzte Antwort:</strong><div style="display:flex;gap:4px"><button class="btn" id="at-btn-copy" style="padding:2px 7px;font-size:10.5px">📋</button><button class="btn" id="at-btn-retype" style="padding:2px 7px;font-size:10.5px">⌨️ Tippen</button></div></div><div class="preview-reply">${escapeHtml(state.lastGeneratedReply)}</div></div>` : ""}

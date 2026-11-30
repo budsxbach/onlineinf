@@ -1,0 +1,31 @@
+name: onlineinf JavaScript checks
+on:
+  pull_request:
+  push:
+    branches: [fix/onlineinf-ux-run-handler]
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: JavaScript syntax
+        run: |
+          node --check chat-autotyper/extension/content.js
+          node --check chat-autotyper/userscript/chat-autotyper.user.js
+          node --check chat-autotyper/extension/background.js
+      - name: Run handler and semi-auto guards
+        run: |
+          node <<'NODE'
+          const fs=require('fs'),assert=require('assert');
+          for(const file of ['chat-autotyper/extension/content.js','chat-autotyper/userscript/chat-autotyper.user.js']){
+            const s=fs.readFileSync(file,'utf8');
+            assert.match(s,/getElementById\("at-btn-run-now"\)\?\.addEventListener/);
+            assert.match(s,/!manual && state\.settings\.autoWatch && !state\.settings\.agentMode/);
+            assert.match(s,/const sent = sendChatMessage\(\)/);
+            console.log('Static guards passed:',file);
+          }
+          NODE

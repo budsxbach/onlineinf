@@ -29,3 +29,15 @@ jobs:
             console.log('Static guards passed:',file);
           }
           NODE
+
+      - name: Build fresh extension ZIP
+        run: |
+          cd chat-autotyper/extension
+          zip -q -r ../chat-autotyper-extension-current.zip background.js content.js manifest.json popup.html popup.js
+          unzip -t ../chat-autotyper-extension-current.zip
+      - name: Publish installable extension artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: chat-autotyper-extension-current
+          path: chat-autotyper/chat-autotyper-extension-current.zip
+          retention-days: 30

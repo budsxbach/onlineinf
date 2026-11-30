@@ -2895,7 +2895,7 @@
       });
       shadowRoot.getElementById("at-mode-fullauto").addEventListener("click", () => toggleFullAuto());
 
-      shadowRoot.getElementById("at-btn-run-now").addEventListener("click", () => runReadAndTypeFlow({ manual: true }));
+      shadowRoot.getElementById("at-btn-run-now")?.addEventListener("click", () => runReadAndTypeFlow({ manual: true }));
 
       shadowRoot.getElementById("at-btn-fill-profile").addEventListener("click", () => fillProfileFields());
       shadowRoot.getElementById("at-btn-detect-profile").addEventListener("click", () => {

@@ -1991,8 +1991,13 @@
 
       updateUI();
 
-      if (state.settings.autoTypeDirectly || manual) {
+      if (state.settings.autoTypeDirectly || manual || (!manual && state.settings.autoWatch)) {
         await typeTextCharByChar(state.inputEl, reply);
+        // Semi-Auto sends only after complete typing; manual mode never sends.
+        if (!manual && state.settings.autoWatch && !state.settings.agentMode && !state.abortTyping && !state.isTyping && state.inputEl && getCurrentInputText(state.inputEl).trim()) {
+          const sent = sendChatMessage();
+          setStatus(sent ? '✅ Semi-Auto: Antwort gesendet.' : '⚠️ Senden nicht bestätigt – Antwort bleibt im Eingabefeld.', sent ? 'ready' : 'warn');
+        }
       } else {
         setStatus('💡 Antwort erstellt! Klicke auf „Jetzt eintippen“, um sie Buchstabe für Buchstabe zu tippen.', 'ready');
       }

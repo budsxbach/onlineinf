@@ -30,6 +30,16 @@ jobs:
           }
           NODE
 
+      - name: Check for undefined UI status variables
+        run: |
+          node <<'NODE'
+          const fs=require('fs'),assert=require('assert');
+          for(const file of ['chat-autotyper/extension/content.js','chat-autotyper/userscript/chat-autotyper.user.js']){
+            const s=fs.readFileSync(file,'utf8');
+            assert(!/escapeHtml\\(statusText\\s*\\|\\|/.test(s),file+' uses undefined statusText');
+            assert(!/\\$\\{statusProgress\\s*\\|\\|/.test(s),file+' uses undefined statusProgress');
+          }
+          NODE
       - name: Build fresh extension ZIP
         run: |
           cd chat-autotyper/extension

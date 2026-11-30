@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Dating Chat AutoTyper AI v7.0.4 – Agent Edition (Auto-Modus korrigiert)
+// @name         Dating Chat AutoTyper AI v7.0.5 – UX-Neugestaltung (klare 3-Schritte & 3-Modi)
 // @namespace    https://online-infinity.local/chat-autotyper
-// @version      7.0.4
-// @description  Autonomes Agent-System für Dating-Websites mit korrigiertem Vollauto-Modus: liest Chatverlauf, generiert sinngemäße Antworten mit Self-Review, tippt ein, sendet automatisch. Re-Engagement mit Chat-Kontext, Repetenz-Erkennung, Eingabefeld-Prüfung. 12 Regeln, Du-Form, KEINE Treffen, Profil-Ausfüllung.
+// @version      7.0.5
+// @description  Komplett neu gestaltete UX: klares 3-Schritte-Setup (Chat → Feld → Modus), 3 verständliche Modi (Manuell, Semi-Auto, Vollauto), immer sichtbarer Status-Panel. Self-Review vor jedem Senden, Repetenz-Erkennung, sinngemäße Antworten. 12 Regeln, Du-Form, KEINE Treffen.
 // @author       Online Infinity
 // @match        *://*/*
 // @run-at       document-idle
@@ -21,7 +21,7 @@
   // --------------------------------------------------------------------------
   // 1. Standard-Konfiguration & Status
   // --------------------------------------------------------------------------
-  const CONFIG_VERSION = 11;
+  const CONFIG_VERSION = 12;
 
   const DEFAULT_SETTINGS = {
     provider: 'openai', // 'openai' | 'anthropic' | 'gemini' | 'demo'
@@ -2544,6 +2544,123 @@
           max-height: 80px;
           overflow-y: auto;
         }
+        
+        /* Neue UX-Struktur */
+        .status-panel {
+          background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+          border: 1px solid #334155;
+          border-radius: 10px;
+          padding: 10px 12px;
+          margin-bottom: 10px;
+        }
+        .status-panel.mode-fullauto { border-color: #f59e0b; box-shadow: 0 0 12px rgba(245,158,11,0.2); }
+        .status-panel.mode-agent { border-color: #8b5cf6; }
+        .status-panel.mode-typing { border-color: #38bdf8; }
+        .status-panel.mode-semiauto { border-color: #10b981; }
+
+        .status-icons { display: flex; gap: 8px; margin-bottom: 6px; }
+        .conn-chip {
+          display: flex; align-items: center; gap: 4px;
+          font-size: 11px; font-weight: 600;
+          padding: 3px 8px; border-radius: 999px;
+          background: #090d16; border: 1px solid #334155;
+        }
+        .conn-chip.on { color: #34d399; border-color: rgba(16,185,129,0.4); }
+        .conn-chip.off { color: #94a3b8; }
+        .conn-dot {
+          width: 6px; height: 6px; border-radius: 50%;
+          background: currentColor; display: inline-block;
+        }
+        .conn-chip.on .conn-dot { animation: pulse 2s infinite; }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+        .mode-badge {
+          font-size: 12px; font-weight: 700;
+          padding: 4px 10px; border-radius: 7px;
+          margin-bottom: 5px;
+          background: #1e293b; color: #94a3b8;
+        }
+        .mode-badge.mode-fullauto { background: rgba(245,158,11,0.15); color: #fbbf24; }
+        .mode-badge.mode-agent { background: rgba(139,92,246,0.15); color: #a78bfa; }
+        .mode-badge.mode-typing { background: rgba(56,189,248,0.15); color: #38bdf8; }
+        .mode-badge.mode-semiauto { background: rgba(16,185,129,0.15); color: #34d399; }
+
+        .status-line {
+          font-size: 11px; color: #94a3b8;
+          padding-top: 4px; border-top: 1px solid #1e293b;
+        }
+
+        .setup-step {
+          background: #090d16;
+          border: 1px solid #1e293b;
+          border-radius: 10px;
+          padding: 10px 12px;
+          margin-bottom: 8px;
+        }
+        .step-header {
+          display: flex; align-items: center; gap: 8px;
+          margin-bottom: 5px;
+        }
+        .step-num {
+          background: #334155; color: #f1f5f9;
+          font-size: 11px; font-weight: 700;
+          width: 20px; height: 20px;
+          display: flex; align-items: center; justify-content: center;
+          border-radius: 5px;
+        }
+        .step-title { font-weight: 600; font-size: 12.5px; color: #e2e8f0; flex: 1; }
+        .step-done { font-size: 10px; color: #34d399; font-weight: 600; }
+        .step-info { font-size: 11px; color: #64748b; margin-bottom: 7px; line-height: 1.4; }
+        .step-info code { color: #94a3b8; font-size: 10px; }
+        .step-actions { display: flex; gap: 6px; }
+
+        .mode-cards { display: flex; flex-direction: column; gap: 6px; }
+        .mode-card {
+          background: #090d16;
+          border: 1px solid #1e293b;
+          border-radius: 8px;
+          padding: 8px 10px;
+          transition: all 0.15s;
+        }
+        .mode-card.selected { border-color: #3b82f6; background: rgba(59,130,246,0.08); }
+        .mode-card-title { font-weight: 700; font-size: 12px; color: #e2e8f0; margin-bottom: 2px; }
+        .mode-card-desc { font-size: 10.5px; color: #64748b; margin-bottom: 6px; line-height: 1.3; }
+        .mode-btn { width: 100%; font-size: 11px; padding: 5px 8px; }
+
+        .action-area { margin: 10px 0; }
+        .btn-big { padding: 11px 14px; font-size: 13px; width: 100%; }
+
+        .info-box {
+          background: #1e293b;
+          border: 1px solid #334155;
+          border-radius: 7px;
+          padding: 6px 10px;
+          font-size: 11px;
+          color: #94a3b8;
+          line-height: 1.5;
+          margin-bottom: 6px;
+        }
+        .info-box-auto { border-color: rgba(245,158,11,0.4); color: #fbbf24; }
+        .info-box-help { border-color: rgba(56,189,248,0.3); color: #38bdf8; }
+
+        .section-divider {
+          display: flex; align-items: center;
+          font-size: 11px; font-weight: 700;
+          color: #64748b; text-transform: uppercase;
+          letter-spacing: 0.04em;
+          margin: 12px 0 6px;
+          padding-bottom: 4px;
+          border-bottom: 1px solid #1e293b;
+        }
+
+        .log-box {
+          background: #090d16;
+          border: 1px solid #1e293b;
+          border-radius: 8px;
+          padding: 8px 10px;
+        }
+        .log-box .status-text { font-size: 11.5px; color: #e2e8f0; }
+
         .safety-banner {
           margin-top: 9px;
           padding: 7px 9px;
@@ -2665,463 +2782,219 @@
     const container = shadowRoot.getElementById('at-tab-body');
     if (!container) return;
 
+    const msgCount = state.lastExtractedMessages.length;
+    const chatConnected = !!(state.chatContainerEl && document.body.contains(state.chatContainerEl));
+    const inputConnected = !!(state.inputEl && document.body.contains(state.inputEl));
+
+    let currentMode = 'keiner';
+    if (state.fullAutoRunning) currentMode = 'fullauto';
+    else if (state.isGenerating && !state.isTyping) currentMode = 'agent';
+    else if (state.isTyping) currentMode = 'typing';
+    else if (state.settings.autoWatch) currentMode = 'semiauto';
+
     if (state.activeTab === 'control') {
-      const msgCount = state.lastExtractedMessages.length;
-      const chatConnected = !!(state.chatContainerEl && document.body.contains(state.chatContainerEl));
-      const inputConnected = !!(state.inputEl && document.body.contains(state.inputEl));
-
       container.innerHTML = `
-        <div class="section-label">
-          <span>Chat-Elemente auf dieser Seite</span>
-          <button class="btn" id="at-btn-autodetect" style="padding:3px 8px;font-size:11px;">🔍 Auto-Erkennung</button>
-        </div>
-
-        <div class="picker-grid">
-          <button class="btn ${state.pickerMode === 'chat' ? 'active-pick' : ''} ${chatConnected ? 'connected' : ''}" id="at-pick-chat">
-            🎯 ${chatConnected ? 'Chatverlauf ✓' : 'Chatverlauf wählen'}
-          </button>
-          <button class="btn ${state.pickerMode === 'input' ? 'active-pick' : ''} ${inputConnected ? 'connected' : ''}" id="at-pick-input">
-            ⌨️ ${inputConnected ? 'Eingabefeld ✓' : 'Eingabefeld wählen'}
-          </button>
-        </div>
-
-        <div class="selector-status">
-          <div class="selector-row">
-            <span>📖 Verlauf (${msgCount} Nachr.):</span>
-            <span class="selector-code" title="${escapeHtml(state.chatContainerSelector || 'Nicht gewählt')}">
-              ${escapeHtml(state.chatContainerSelector || 'Bitte per Klick auswählen')}
-            </span>
+        <div class="status-panel mode-${currentMode}">
+          <div class="status-icons">
+            <div class="conn-chip ${chatConnected ? "on" : "off"}"><span class="conn-dot"></span>🎯 Chatverlauf ${chatConnected ? "✓" : "✗"}</div>
+            <div class="conn-chip ${inputConnected ? "on" : "off"}"><span class="conn-dot"></span>⌨️ Eingabefeld ${inputConnected ? "✓" : "✗"}</div>
           </div>
-          <div class="selector-row">
-            <span>✍️ Chatfeld:</span>
-            <span class="selector-code" title="${escapeHtml(state.inputSelector || 'Nicht gewählt')}">
-              ${escapeHtml(state.inputSelector || 'Bitte per Klick auswählen')}
-            </span>
+          <div class="mode-badge mode-${currentMode}">
+            ${currentMode === "fullauto" ? "🤖 Vollauto läuft" : currentMode === "agent" ? "🤖 Agent läuft" : currentMode === "typing" ? "⌨️ Tippt ein..." : currentMode === "semiauto" ? "⚡ Semi-Auto aktiv" : "📋 Manuell"}
+          </div>
+          <div class="status-line">${escapeHtml(statusText || "Bereit. Wähle zuerst Chatverlauf & Eingabefeld.")}</div>
+        </div>
+
+        <div class="setup-step">
+          <div class="step-header"><span class="step-num">1</span><span class="step-title">Chatverlauf</span>${chatConnected ? "<span class=step-done>✓ verbunden</span>" : ""}</div>
+          <div class="step-info">${chatConnected ? msgCount + " Nachrichten · " + escapeHtml(state.chatContainerSelector) : "Klicke auf den Chat-Bereich der Dating-Seite."}</div>
+          <div class="step-actions">
+            <button class="btn ${state.pickerMode === "chat" ? "active-pick" : ""}" id="at-pick-chat" style="flex:1">🎯 ${chatConnected ? "Chatverlauf ändern" : "Chatverlauf wählen"}</button>
+            <button class="btn" id="at-btn-autodetect" style="font-size:11px;padding:8px 10px">🔍 Auto</button>
           </div>
         </div>
 
-        <label class="toggle-row">
-          <span>👁️ <strong>Auto-Modus:</strong> Neue Nachrichten lesen & eintippen</span>
-          <input type="checkbox" id="at-chk-autowatch" ${state.settings.autoWatch ? 'checked' : ''} />
-        </label>
-
-        <div class="field-group">
-          <label for="at-user-hint">💡 Optionale Kurzanweisung für die nächste Antwort:</label>
-          <input
-            type="text"
-            id="at-user-hint"
-            class="input"
-            placeholder="z.B. Sag freundlich zu für Donnerstag 14 Uhr..."
-          />
-        </div>
-
-        <button class="btn btn-primary" id="at-btn-run-now" ${state.isGenerating ? 'disabled' : ''}>
-          ⚡ Jetzt Chat lesen, Antwort erstellen & langsam tippen
-        </button>
-
-        <div style="margin-top:10px;padding-top:10px;border-top:1px solid #1e293b;">
-          <div class="section-label" style="margin-bottom:6px;">
-            <span>📝 Profildaten aus Chatverlauf</span>
-            <span style="font-size:10px;color:#64748b;font-weight:400;">Nur Chatpartner-Infos</span>
-          </div>
-          <div style="font-size:11px;color:#94a3b8;background:#1e293b;border:1px solid #334155;border-radius:7px;padding:5px 8px;margin-bottom:7px;line-height:1.4;">
-            Liest nur die linken Nachrichten des Chatpartners – eigene Nachrichten (rechts) werden NIEMALS in das Profil des Partners eingetragen.
-          </div>
-          <button class="btn btn-primary" id="at-btn-fill-profile" style="font-size:11.5px;padding:8px 10px;" ${state.isTyping || state.isGenerating ? 'disabled' : ''}>
-            📋 Profilinformationen extrahieren & Profilfelder ausfüllen
-          </button>
-          <button class="btn" id="at-btn-detect-profile" style="width:100%;margin-top:6px;font-size:11px;padding:6px 10px;">
-            🔍 Profilfelder auf der Seite erkennen
-          </button>
-        </div>
-
-        <div style="margin-top:10px;padding-top:10px;border-top:1px solid #1e293b;">
-          <div class="section-label" style="margin-bottom:6px;">
-            <span>🤖 Agent-Modus (Automatisierung)</span>
-          </div>
-          <div style="font-size:11px;color:#94a3b8;background:#1e293b;border:1px solid #334155;border-radius:7px;padding:5px 8px;margin-bottom:7px;line-height:1.4;">
-            Autonomer Agent: liest beide Profile, letzte 6 Nachrichten, schreibt Re-Engagement-Antworten, füllt Profile, macht Self-Review – ganz ohne deine Eingabe.
-          </div>
-          <button class="btn btn-primary" id="at-btn-agent" style="font-size:11.5px;padding:8px 10px;background:linear-gradient(135deg,#7c3aed 0%,#4f46e5 100%);border-color:#8b5cf6;" ${state.isGenerating && !state.isTyping ? 'disabled' : ''}>
-            ${state.isGenerating && !state.isTyping ? '🤖 Agent läuft…' : '🚀 Agent-Modus starten (autonom chatten & profile pflegen)'}
-          </button>
-          ${
-            state.isGenerating && !state.isTyping
-              ? '<button class="btn btn-stop" id="at-btn-stop-agent" style="margin-top:6px;font-size:11px;padding:7px 10px;">⏹️ Agent sofort stoppen</button>'
-              : ''
-          }
-          <label class="toggle-row" style="margin-top:6px;margin-bottom:0;">
-            <span style="font-size:11px;">🔁 Auto-Agent nach neuer Nachricht</span>
-            <input type="checkbox" id="at-chk-agentauto" ${state.settings.agentMode ? 'checked' : ''} />
-          </label>
-        </div>
-
-        <div style="margin-top:10px;padding-top:10px;border-top:1px solid #1e293b;">
-          <div class="section-label" style="margin-bottom:6px;">
-            <span>⚡ Vollauto-Modus</span>
-            <span style="font-size:10px;color:${state.fullAutoRunning ? '#34d399' : '#64748b'};font-weight:600;">${state.fullAutoRunning ? 'LÄUFT' : 'AUFFRAGT'}</span>
-          </div>
-          <div style="font-size:11px;color:#94a3b8;background:#1e293b;border:1px solid #334155;border-radius:7px;padding:5px 8px;margin-bottom:7px;line-height:1.4;">
-            Chat wird vollständig selbstständig geführt: liest Nachrichten, generiert Antwort mit dem eingestellten Model, tippt sie ein und sendet sie automatisch. Einfach den Button drücken zum Ein-/Ausschalten.
-          </div>
-          <div class="field-group" style="margin-bottom:7px;">
-            <label for="at-fullauto-model" style="font-size:11px;color:#cbd5e1;font-weight:600;">🤖 Model für Vollauto-Modus:</label>
-            <input
-              type="text"
-              class="input"
-              id="at-fullauto-model"
-              placeholder="z.B. gpt-4o, gpt-4.1, gpt-4o-mini"
-              value="${escapeHtml(state.settings.fullAutoModel || state.settings.model || 'gpt-4o')}"
-            />
-          </div>
-          <button class="btn btn-primary" id="at-btn-fullauto" style="font-size:11.5px;padding:8px 10px;background:linear-gradient(135deg,#f59e0b 0%,#ef4444 100%);border-color:#f97316;" ${state.isGenerating && !state.fullAutoRunning ? 'disabled' : ''}>
-            ${state.fullAutoRunning ? '⏹️ Vollauto-Modus STOPPEN' : '⚡ Vollauto-Modus STARTEN'}
-          </button>
-        </div>
-
-        ${
-          state.isTyping
-            ? `<button class="btn btn-stop" id="at-btn-stop">⏹️ Tippen sofort stoppen (ESC)</button>`
-            : ''
-        }
-
-        <div class="status-box" id="at-status-box">
-          <div class="status-header">
-            <div class="status-text" id="at-status-text"></div>
-            <span class="keycap" id="at-status-key" style="display:none;"></span>
-          </div>
-          <div class="progress-track">
-            <div class="progress-bar" id="at-progress-bar"></div>
+        <div class="setup-step">
+          <div class="step-header"><span class="step-num">2</span><span class="step-title">Eingabefeld</span>${inputConnected ? "<span class=step-done>✓ verbunden</span>" : ""}</div>
+          <div class="step-info">${inputConnected ? "Selektor: " + escapeHtml(state.inputSelector) : "Klicke auf das Textfeld für Nachrichten."}</div>
+          <div class="step-actions">
+            <button class="btn ${state.pickerMode === "input" ? "active-pick" : ""}" id="at-pick-input" style="flex:1">⌨️ ${inputConnected ? "Eingabefeld ändern" : "Eingabefeld wählen"}</button>
           </div>
         </div>
 
-        ${
-          state.lastGeneratedReply
-            ? `
-          <div class="preview-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <strong style="color:#94a3b8;">Letzte generierte Antwort:</strong>
-              <div style="display:flex;gap:4px;">
-                <button class="btn" id="at-btn-copy" style="padding:2px 7px;font-size:10.5px;" title="In Zwischenablage kopieren">📋</button>
-                <button class="btn" id="at-btn-retype" style="padding:2px 7px;font-size:10.5px;">⌨️ Erneut tippen</button>
-              </div>
+        <div class="setup-step">
+          <div class="step-header"><span class="step-num">3</span><span class="step-title">Modus wählen</span></div>
+          <div class="mode-cards">
+            <div class="mode-card ${!state.settings.autoWatch && !state.fullAutoRunning ? "selected" : ""}">
+              <div class="mode-card-title">📋 Manuell</div>
+              <div class="mode-card-desc">Antwort wird erstellt & eingetippt. Du sendest selbst.</div>
+              <button class="btn mode-btn" id="at-mode-manual">Auswählen</button>
             </div>
-            <div class="preview-reply" id="at-preview-text">${escapeHtml(state.lastGeneratedReply)}</div>
-            <div style="margin-top:5px;font-size:10.5px;color:#94a3b8;" id="at-preview-rule"></div>
+            <div class="mode-card ${state.settings.autoWatch ? "selected" : ""}">
+              <div class="mode-card-title">⚡ Semi-Auto</div>
+              <div class="mode-card-desc">Neue Nachricht → Antwort automatisch erstellt, getippt & gesendet.</div>
+              <button class="btn mode-btn" id="at-mode-semiauto">Auswählen</button>
+            </div>
+            <div class="mode-card ${state.fullAutoRunning ? "selected" : ""}">
+              <div class="mode-card-title">🤖 Vollauto</div>
+              <div class="mode-card-desc">Chat vollständig selbstständig: lesen, antworten, senden.</div>
+              <button class="btn mode-btn" id="at-mode-fullauto">Auswählen</button>
+            </div>
           </div>
-        `
-            : ''
-        }
-
-        <div class="safety-banner">
-          🔒 <strong>Prüf-Schutz aktiv:</strong> Das Programm tippt Buchstabe für Buchstabe in das Feld und lässt den Text am Ende stehen. Du schickst die Nachricht selbst ab.
         </div>
+
+        <div class="action-area">
+          ${state.fullAutoRunning ? "<button class=btn btn-stop btn-big id=at-btn-stop-fullauto>⏹️ Vollauto STOPPEN</button>" : state.isGenerating || state.isTyping ? "<button class=btn btn-stop btn-big id=at-btn-stop>⏹️ STOPPEN (ESC)</button>" : "<button class=btn btn-primary btn-big id=at-btn-run-now>" + (state.settings.autoWatch ? "⚡ Semi-Auto: Nächste Antwort automatisch erstellen & senden" : "📋 Manuell: Chat lesen, Antwort erstellen & eintippen") + "</button>"}
+        </div>
+
+        ${state.settings.autoWatch ? "<div class=info-box><strong>⚡ Semi-Auto aktiv:</strong> Neue Nachrichten werden automatisch beantwortet, getippt und gesendet.</div>" : ""}
+        ${state.fullAutoRunning ? "<div class=info-box info-box-auto><strong>🤖 Vollauto läuft:</strong> Der Bot chatet vollständig selbstständig. Jederzeit STOPPEN möglich.</div>" : ""}
+        ${!state.settings.autoWatch && !state.fullAutoRunning ? "<div class=info-box info-box-help><strong>So funktioniert Manuell:</strong> Klicke auf den Button → Bot liest Chat, generiert Antwort, tippt ein. Du prüfst und sendet selbst.</div>" : ""}
+
+        <div class="section-divider"><span>📝 Profildaten</span></div>
+        <div class="info-box">Extrahiert Infos aus dem Chatverlauf des <strong>Chatpartners</strong>. Eigene Daten gehen <strong>niemals</strong> in das Partnerprofil.</div>
+        <div class="step-actions" style="margin-top:7px">
+          <button class="btn btn-primary" id="at-btn-fill-profile" style="flex:1;font-size:11.5px" ${state.isTyping || state.isGenerating ? "disabled" : ""}>📋 Profil ausfüllen</button>
+          <button class="btn" id="at-btn-detect-profile" style="font-size:11px;padding:8px 10px">🔍 Felder finden</button>
+        </div>
+
+        <div class="section-divider"><span>📜 Aktivität</span></div>
+        <div class="log-box" id="at-status-box">
+          <div class="status-text" id="at-status-text">${escapeHtml(statusText || "Bereit.")}</div>
+          <div class="progress-track"><div class="progress-bar" id="at-progress-bar" style="width:${statusProgress || 0}%"></div></div>
+        </div>
+        ${state.lastGeneratedReply ? `<div class="preview-card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><strong style="color:#94a3b8;font-size:11px">Letzte Antwort:</strong><div style="display:flex;gap:4px"><button class="btn" id="at-btn-copy" style="padding:2px 7px;font-size:10.5px">📋</button><button class="btn" id="at-btn-retype" style="padding:2px 7px;font-size:10.5px">⌨️ Tippen</button></div></div><div class="preview-reply">${escapeHtml(state.lastGeneratedReply)}</div></div>` : ""}
+        <div class="safety-banner">🔒 <strong>Manuell:</strong> Bot tippt Text ins Feld, sender nicht. <strong>Auto:</strong> Bot sendet automatisch.</div>
       `;
 
       updatePreviewRuleBadge();
       renderStatusArea();
 
-      shadowRoot.getElementById('at-btn-autodetect').addEventListener('click', () => {
+      shadowRoot.getElementById("at-pick-chat").addEventListener("click", () => { if (state.pickerMode === "chat") stopElementPicker(); else startElementPicker("chat"); });
+      shadowRoot.getElementById("at-pick-input").addEventListener("click", () => { if (state.pickerMode === "input") stopElementPicker(); else startElementPicker("input"); });
+      shadowRoot.getElementById("at-btn-autodetect").addEventListener("click", () => {
         const res = autoDetectChatElements();
         if (res.foundChat && res.foundInput) {
           const ex = extractChatHistory(state.chatContainerEl);
           state.lastExtractedMessages = ex.messages;
-          setStatus(`✅ Chatverlauf (${ex.messages.length} Nachr.) & Eingabefeld automatisch erkannt!`, 'ready');
-        } else {
-          setStatus('ℹ️ Bitte das fehlende Element kurz per Klick auswählen.', 'warn');
-        }
+          setStatus("✅ Chatverlauf (" + ex.messages.length + " Nachr.) & Eingabefeld automatisch erkannt!", "ready");
+        } else setStatus("ℹ️ Bitte das fehlende Element per Klick auswählen.", "warn");
         updateUI();
       });
 
-      shadowRoot.getElementById('at-pick-chat').addEventListener('click', () => {
-        if (state.pickerMode === 'chat') stopElementPicker();
-        else startElementPicker('chat');
+      shadowRoot.getElementById("at-mode-manual").addEventListener("click", async () => {
+        await saveSettings({ autoWatch: false });
+        setStatus("📋 Modus: Manuell. Klicke auf den Button, um eine Antwort zu erstellen.", "ready");
+        updateUI();
       });
-
-      shadowRoot.getElementById('at-pick-input').addEventListener('click', () => {
-        if (state.pickerMode === 'input') stopElementPicker();
-        else startElementPicker('input');
-      });
-
-      shadowRoot.getElementById('at-chk-autowatch').addEventListener('change', async (e) => {
-        await saveSettings({ autoWatch: e.target.checked });
+      shadowRoot.getElementById("at-mode-semiauto").addEventListener("click", async () => {
+        await saveSettings({ autoWatch: true });
         setupChatObserver();
-        setStatus(
-          e.target.checked
-            ? '👁️ Auto-Überwachung aktiv: Neue Chat-Nachrichten werden automatisch beantwortet & eingetippt.'
-            : '⏸️ Auto-Überwachung pausiert (nur noch manuell per Klick).',
-          'ready'
-        );
+        setStatus("⚡ Modus: Semi-Auto. Neue Chat-Nachrichten werden automatisch beantwortet.", "ready");
+        updateUI();
+      });
+      shadowRoot.getElementById("at-mode-fullauto").addEventListener("click", () => toggleFullAuto());
+
+      shadowRoot.getElementById("at-btn-run-now").addEventListener("click", () => runReadAndTypeFlow({ manual: true }));
+
+      shadowRoot.getElementById("at-btn-fill-profile").addEventListener("click", () => fillProfileFields());
+      shadowRoot.getElementById("at-btn-detect-profile").addEventListener("click", () => {
+        const fields = detectProfileFields();
+        if (fields.length > 0) setStatus("✅ " + fields.length + " Profilfelder erkannt. Klicke auf Profil ausfüllen.", "ready");
+        else setStatus("⚠️ Keine Profilfelder erkannt. Öffne das Profilformular auf der Seite.", "warn");
       });
 
-      shadowRoot.getElementById('at-btn-run-now').addEventListener('click', () => {
-        runReadAndTypeFlow({ manual: true });
+      const sb1 = shadowRoot.getElementById("at-btn-stop"); if (sb1) sb1.addEventListener("click", () => { state.abortTyping = true; });
+      const sb2 = shadowRoot.getElementById("at-btn-stop-fullauto"); if (sb2) sb2.addEventListener("click", () => { state.fullAutoRunning = false; state.agentAbort = true; setStatus("⏹️ Vollauto-Modus gestoppt.", "ready"); updateUI(); });
+
+      const cp = shadowRoot.getElementById("at-btn-copy");
+      if (cp) cp.addEventListener("click", () => {
+        const t = state.lastGeneratedReply || "";
+        if (!t) return;
+        try { navigator.clipboard.writeText(t).then(() => setStatus("📋 Antwort kopiert!", "ready")).catch(() => {
+          const tmp = document.createElement("textarea"); tmp.value = t; tmp.style.position = "fixed"; tmp.style.opacity = "0";
+          document.body.appendChild(tmp); tmp.select();
+          try { document.execCommand("copy"); setStatus("📋 Antwort kopiert!", "ready"); } catch(_) { setStatus("⚠️ Kopieren fehlgeschlagen.", "warn"); }
+          document.body.removeChild(tmp);
+        }); } catch(_) { setStatus("⚠️ Kopieren fehlgeschlagen.", "warn"); }
       });
+      const rt = shadowRoot.getElementById("at-btn-retype");
+      if (rt) rt.addEventListener("click", () => { if (state.inputEl && state.lastGeneratedReply) typeTextCharByChar(state.inputEl, state.lastGeneratedReply); });
 
-      // Profil-Ausfüllung direkt im Steuerung-Tab (keine Tab-Wechsel nötig!)
-      const profileFillBtn = shadowRoot.getElementById('at-btn-fill-profile');
-      if (profileFillBtn) {
-        profileFillBtn.addEventListener('click', () => {
-          fillProfileFields();
-        });
-      }
-
-      const profileDetectBtn = shadowRoot.getElementById('at-btn-detect-profile');
-      if (profileDetectBtn) {
-        profileDetectBtn.addEventListener('click', () => {
-          const fields = detectProfileFields();
-          if (fields.length > 0) {
-            setStatus(`✅ ${fields.length} Profilfelder erkannt. Klicke auf „Profilinformationen extrahieren & ausfüllen".`, 'ready');
-          } else {
-            setStatus('⚠️ Keine Profilfelder auf der linken Seite erkannt. Öffne das Profilformular auf der linken Seite.', 'warn');
-          }
-        });
-      }
-
-      const agentBtn = shadowRoot.getElementById('at-btn-agent');
-      if (agentBtn) {
-        agentBtn.addEventListener('click', () => {
-          runAgentMode();
-        });
-      }
-
-      const agentAutoChk = shadowRoot.getElementById('at-chk-agentauto');
-      if (agentAutoChk) {
-        agentAutoChk.addEventListener('change', async (e) => {
-          await saveSettings({ agentMode: e.target.checked });
-          setStatus(
-            e.target.checked
-              ? '🤖 Auto-Agent aktiviert: Neue Chat-Nachrichten werden automatisch mit dem Agent-Modus verarbeitet.'
-              : '🤖 Auto-Agent deaktiviert: Manueller Agent-Modus nur noch per Klick.',
-            'ready'
-          );
-        });
-      }
-
-      const stopBtn = shadowRoot.getElementById('at-btn-stop');
-      if (stopBtn) {
-        stopBtn.addEventListener('click', () => {
-          state.abortTyping = true;
-        });
-      }
-
-      // Stop-Agent Button
-      const stopAgentBtn = shadowRoot.getElementById('at-btn-stop-agent');
-      if (stopAgentBtn) {
-        stopAgentBtn.addEventListener('click', () => {
-          state.abortTyping = true;
-          state.isGenerating = false;
-          state.agentAbort = true;
-          setStatus('⏹️ Agent-Modus gestoppt. Bisherige Arbeit bleibt erhalten.', 'warn');
-          updateUI();
-        });
-      }
-
-      // Vollauto-Model-Feld: Wert speichern beim Change
-      const fullAutoModelInput = shadowRoot.getElementById('at-fullauto-model');
-      if (fullAutoModelInput) {
-        fullAutoModelInput.addEventListener('change', async () => {
-          const model = fullAutoModelInput.value.trim();
-          if (model) {
-            await saveSettings({ fullAutoModel: model });
-            setStatus(`🤖 Vollauto-Model gespeichert: ${model}`, 'ready');
-          }
-        });
-      }
-
-      // Vollauto-Toggle-Button
-      const fullAutoBtn = shadowRoot.getElementById('at-btn-fullauto');
-      if (fullAutoBtn) {
-        fullAutoBtn.addEventListener('click', () => {
-          toggleFullAuto();
-        });
-      }
-
-      // Copy-Button für letzte Antwort
-      const copyBtn = shadowRoot.getElementById('at-btn-copy');
-      if (copyBtn) {
-        copyBtn.addEventListener('click', () => {
-          const text = state.lastGeneratedReply || '';
-          if (text) {
-            try {
-              // Clipboard API (privileged Kontext)
-              navigator.clipboard.writeText(text).then(() => {
-                setStatus('📋 Antwort in Zwischenablage kopiert!', 'ready');
-              }).catch(() => {
-                // Fallback: Selection + execCommand
-                const tmp = document.createElement('textarea');
-                tmp.value = text;
-                tmp.style.position = 'fixed';
-                tmp.style.opacity = '0';
-                document.body.appendChild(tmp);
-                tmp.select();
-                try { document.execCommand('copy'); setStatus('📋 Antwort in Zwischenablage kopiert!', 'ready'); }
-                catch(_) { setStatus('⚠️ Kopieren fehlgeschlagen – bitte manuell auswählen.', 'warn'); }
-                document.body.removeChild(tmp);
-              });
-            } catch (_) {
-              setStatus('⚠️ Kopieren fehlgeschlagen.', 'warn');
-            }
-          }
-        });
-      }
-
-      const retypeBtn = shadowRoot.getElementById('at-btn-retype');
-      if (retypeBtn) {
-        retypeBtn.addEventListener('click', () => {
-          if (state.inputEl && state.lastGeneratedReply) {
-            typeTextCharByChar(state.inputEl, state.lastGeneratedReply);
-          }
-        });
-      }
       return;
     }
 
-    if (state.activeTab === 'typing') {
+    if (state.activeTab === "typing") {
       container.innerHTML = `
-        <div class="section-label">Geschwindigkeit & Menschliches Tippen</div>
-
-        <div class="picker-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom:10px;">
+        <div class="section-label">⌨️ Tippen-Geschwindigkeit</div>
+        <div style="font-size:11px;color:#94a3b8;margin-bottom:10px;line-height:1.5">Bestimmt wie schnell der Bot Buchstabe für Buchstabe tippt. Bei Semi-Auto und Vollauto wird diese Geschwindigkeit verwendet.</div>
+        <div class="picker-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:10px">
           <button class="btn" id="at-preset-slow">🐢 Langsam</button>
-          <button class="btn" id="at-preset-normal">🧑 Natürlich</button>
+          <button class="btn" id="at-preset-normal">🧑 Normal</button>
           <button class="btn" id="at-preset-fast">⚡ Schnell</button>
         </div>
-
         <div class="range-row">
-          <div class="field-group">
-            <label>Min. ms pro Zeichen</label>
-            <input type="number" class="input" id="at-delay-min" min="5" max="500" value="${state.settings.typingDelayMin}" />
-          </div>
-          <div class="field-group">
-            <label>Max. ms pro Zeichen</label>
-            <input type="number" class="input" id="at-delay-max" min="10" max="800" value="${state.settings.typingDelayMax}" />
-          </div>
+          <div class="field-group"><label>Min. ms pro Zeichen</label><input type="number" class="input" id="at-delay-min" min="5" max="500" value="${state.settings.typingDelayMin}" /></div>
+          <div class="field-group"><label>Max. ms pro Zeichen</label><input type="number" class="input" id="at-delay-max" min="10" max="800" value="${state.settings.typingDelayMax}" /></div>
         </div>
-
-        <div class="field-group">
-          <label>Denkpause bei Satzzeichen (. , ! ?) in ms</label>
-          <input type="number" class="input" id="at-punct-pause" min="0" max="1500" value="${state.settings.punctuationPause}" />
-        </div>
-
-        <label class="toggle-row">
-          <span>✍️ Seltene Tippfehler + Backspace-Korrektur simulieren</span>
-          <input type="checkbox" id="at-chk-typos" ${state.settings.simulateTypos ? 'checked' : ''} />
-        </label>
-
-        <label class="toggle-row">
-          <span>🧹 Eingabefeld vor dem Eintippen leeren</span>
-          <input type="checkbox" id="at-chk-clear" ${state.settings.clearInputBeforeTyping ? 'checked' : ''} />
-        </label>
-
-        <div class="field-group" style="margin-top:10px;">
-          <label>Eigenen Text zum Testen Zeichen für Zeichen tippen:</label>
-          <div style="display:flex;gap:6px;">
-            <input type="text" class="input" id="at-custom-test-text" placeholder="Test-Satz hier eingeben..." value="Hallo! Ich habe mir Ihre Nachricht gerade durchgelesen und melde mich dazu." />
-            <button class="btn" id="at-btn-test-type" style="white-space:nowrap;">⌨️ Tippen</button>
-          </div>
-        </div>
+        <div class="field-group"><label>Pause bei Satzzeichen (. , ! ?) in ms</label><input type="number" class="input" id="at-punct-pause" min="0" max="1500" value="${state.settings.punctuationPause}" /></div>
+        <div class="field-group"><label class="toggle-row"><span>💡 Tippfehler simulieren</span><input type="checkbox" id="at-chk-typos" ${state.settings.simulateTypos ? "checked" : ""} /></label></div>
+        <div class="field-group"><label class="toggle-row"><span>🧹 Feld leeren bevor getippt wird</span><input type="checkbox" id="at-chk-clear" ${state.settings.clearInputBeforeTyping ? "checked" : ""} /></label></div>
+        <div style="margin-top:10px"><button class="btn btn-primary" id="at-btn-test-type">⌨️ Test-Tippen</button></div>
       `;
 
-      const saveTypingInputs = async () => {
-        const minVal = Math.max(5, Number(shadowRoot.getElementById('at-delay-min').value) || 35);
-        const maxVal = Math.max(minVal + 5, Number(shadowRoot.getElementById('at-delay-max').value) || 85);
-        const punctVal = Math.max(0, Number(shadowRoot.getElementById('at-punct-pause').value) || 220);
-        await saveSettings({
-          typingDelayMin: minVal,
-          typingDelayMax: maxVal,
-          punctuationPause: punctVal,
-          simulateTypos: shadowRoot.getElementById('at-chk-typos').checked,
-          clearInputBeforeTyping: shadowRoot.getElementById('at-chk-clear').checked
+      ["at-delay-min","at-delay-max","at-punct-pause","at-chk-typos","at-chk-clear"].forEach(id => {
+        const el = shadowRoot.getElementById(id); if (!el) return;
+        el.addEventListener("change", async () => {
+          if (id === "at-chk-typos") await saveSettings({ simulateTypos: el.checked });
+          else if (id === "at-chk-clear") await saveSettings({ clearInputBeforeTyping: el.checked });
+          else if (id === "at-delay-min") await saveSettings({ typingDelayMin: parseInt(el.value) || 35 });
+          else if (id === "at-delay-max") await saveSettings({ typingDelayMax: parseInt(el.value) || 85 });
+          else if (id === "at-punct-pause") await saveSettings({ punctuationPause: parseInt(el.value) || 220 });
         });
-      };
-
-      ['at-delay-min', 'at-delay-max', 'at-punct-pause', 'at-chk-typos', 'at-chk-clear'].forEach((id) => {
-        shadowRoot.getElementById(id).addEventListener('change', saveTypingInputs);
       });
-
-      shadowRoot.getElementById('at-preset-slow').addEventListener('click', async () => {
-        await saveSettings({ typingDelayMin: 75, typingDelayMax: 145, punctuationPause: 340 });
-        updateUI();
-      });
-      shadowRoot.getElementById('at-preset-normal').addEventListener('click', async () => {
-        await saveSettings({ typingDelayMin: 35, typingDelayMax: 85, punctuationPause: 220 });
-        updateUI();
-      });
-      shadowRoot.getElementById('at-preset-fast').addEventListener('click', async () => {
-        await saveSettings({ typingDelayMin: 14, typingDelayMax: 35, punctuationPause: 90 });
-        updateUI();
-      });
-
-      shadowRoot.getElementById('at-btn-test-type').addEventListener('click', () => {
-        const txt = shadowRoot.getElementById('at-custom-test-text').value;
-        if (!state.inputEl) autoDetectChatElements();
-        if (!state.inputEl) {
-          state.activeTab = 'control';
-          setStatus('⚠️ Bitte wähle zuerst ein Eingabefeld aus!', 'warn');
-          updateUI();
-          return;
-        }
-        state.activeTab = 'control';
-        updateUI();
-        typeTextCharByChar(state.inputEl, txt);
+      const tb = shadowRoot.getElementById("at-btn-test-type");
+      if (tb) tb.addEventListener("click", () => { if (state.inputEl) typeTextCharByChar(state.inputEl, "Hallo, das ist ein Test der Tippfunktion."); else setStatus("⚠️ Bitte zuerst das Eingabefeld auswählen (Schritt 2).", "warn"); });
+      const presets = { slow: { typingDelayMin: 80, typingDelayMax: 180, punctuationPause: 350 }, normal: { typingDelayMin: 35, typingDelayMax: 85, punctuationPause: 220 }, fast: { typingDelayMin: 15, typingDelayMax: 40, punctuationPause: 120 } };
+      ["slow","normal","fast"].forEach(p => {
+        const btn = shadowRoot.getElementById("at-preset-" + p);
+        if (btn) btn.addEventListener("click", async () => { await saveSettings(presets[p]); updateUI(); });
       });
       return;
     }
 
-    if (state.activeTab === 'ai') {
+    if (state.activeTab === "ai") {
       container.innerHTML = `
-        <div class="section-label">KI-Anbieter & Antwort-Stil</div>
-
-        <div class="field-group">
-          <label>KI-Provider</label>
-          <select class="select" id="at-provider">
-            <option value="openai" ${state.settings.provider === 'openai' ? 'selected' : ''}>OpenAI (ChatGPT: gpt-4o, gpt-4o-mini, o3-mini, gpt-4-turbo)</option>
-            <option value="anthropic" ${state.settings.provider === 'anthropic' ? 'selected' : ''}>Anthropic Claude (claude-3-5-sonnet / haiku)</option>
-            <option value="gemini" ${state.settings.provider === 'gemini' ? 'selected' : ''}>Google Gemini (gemini-2.5-flash / pro)</option>
-            <option value="demo" ${state.settings.provider === 'demo' ? 'selected' : ''}>Sofort-Demo / Lokaler Smart-Assistent (Kein Key nötig)</option>
+        <div class="section-label">🤖 KI-Einstellungen</div>
+        <div style="font-size:11px;color:#94a3b8;margin-bottom:10px;line-height:1.5">Hier weist du die KI an, die die Antworten generiert. Ohne API-Key wird der lokale Demo-Modus verwendet.</div>
+        <div class="field-group"><label>Anbieter</label>
+          <select class="input" id="at-provider">
+            <option value="openai" ${state.settings.provider === "openai" ? "selected" : ""}>OpenAI (ChatGPT)</option>
+            <option value="anthropic" ${state.settings.provider === "anthropic" ? "selected" : ""}>Anthropic (Claude)</option>
+            <option value="gemini" ${state.settings.provider === "gemini" ? "selected" : ""}>Google Gemini</option>
+            <option value="demo" ${state.settings.provider === "demo" ? "selected" : ""}>Lokaler Demo-Modus (ohne Key)</option>
           </select>
         </div>
-
-        <div class="field-group">
-          <label>API-Key (wird nur lokal in deinem Browser gespeichert)</label>
-          <input type="password" class="input" id="at-apikey" placeholder="sk-... / AIza..." value="${escapeHtml(state.settings.apiKey || '')}" />
-        </div>
-
-        <div class="field-group">
-          <label>Modell-Name</label>
-          <input type="text" class="input" id="at-model" placeholder="gpt-4o" value="${escapeHtml(state.settings.model || 'gpt-4o-mini')}" />
-        </div>
-
-        <div class="field-group">
-          <label>System-Prompt (Rolle, Tonalität & Anweisungen)</label>
-          <textarea class="textarea" id="at-sysprompt">${escapeHtml(state.settings.systemPrompt || '')}</textarea>
-        </div>
-
-        <button class="btn btn-primary" id="at-btn-save-ai">💾 KI-Einstellungen speichern</button>
+        <div class="field-group"><label>API-Key</label><input type="password" class="input" id="at-apikey" placeholder="sk-... / AIza..." value="${escapeHtml(state.settings.apiKey || "")}" /></div>
+        <div class="field-group"><label>Modell</label><input type="text" class="input" id="at-model" placeholder="gpt-4o" value="${escapeHtml(state.settings.model || "gpt-4o")}" /><div style="font-size:10px;color:#64748b;margin-top:3px">Bei OpenAI: gpt-4o, gpt-4o-mini, gpt-4.1, o3-mini</div></div>
+        <div class="field-group"><label>System-Prompt (12 Regeln)</label><textarea class="input" id="at-systemprompt" style="min-height:120px;font-size:11px">${escapeHtml(state.settings.systemPrompt || "")}</textarea></div>
+        <button class="btn btn-primary" id="at-btn-save-ai">💾 Einstellungen speichern</button>
       `;
-
-      shadowRoot.getElementById('at-provider').addEventListener('change', (e) => {
-        const prov = e.target.value;
-        const modelInput = shadowRoot.getElementById('at-model');
-        if (prov === 'openai') modelInput.value = 'gpt-4o';
-        else if (prov === 'anthropic') modelInput.value = 'claude-3-5-sonnet-latest';
-        else if (prov === 'gemini') modelInput.value = 'gemini-2.5-flash';
+      const ps = shadowRoot.getElementById("at-provider");
+      ps.addEventListener("change", () => {
+        const p = ps.value, m = shadowRoot.getElementById("at-model");
+        if (p === "openai") m.value = "gpt-4o";
+        else if (p === "anthropic") m.value = "claude-3-5-sonnet-latest";
+        else if (p === "gemini") m.value = "gemini-2.5-pro";
+        else m.value = "demo";
       });
-
-      shadowRoot.getElementById('at-btn-save-ai').addEventListener('click', async () => {
-        await saveSettings({
-          provider: shadowRoot.getElementById('at-provider').value,
-          apiKey: shadowRoot.getElementById('at-apikey').value.trim(),
-          model: shadowRoot.getElementById('at-model').value.trim(),
-          systemPrompt: shadowRoot.getElementById('at-sysprompt').value.trim()
-        });
-        state.activeTab = 'control';
-        setStatus('✅ KI-Konfiguration gespeichert!', 'ready');
-        updateUI();
+      shadowRoot.getElementById("at-btn-save-ai").addEventListener("click", async () => {
+        await saveSettings({ provider: shadowRoot.getElementById("at-provider").value, apiKey: shadowRoot.getElementById("at-apikey").value.trim(), model: shadowRoot.getElementById("at-model").value.trim(), systemPrompt: shadowRoot.getElementById("at-systemprompt").value.trim() });
+        setStatus("✅ KI-Einstellungen gespeichert.", "ready");
       });
+      return;
     }
   }
-
   function setupDraggable(handle, target) {
     let isDragging = false;
     let startX = 0;
